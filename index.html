@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Language Translator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 650px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+p {
+    text-align: center;
+    color: #666;
+}
+
+.language-box {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+    align-items: center;
+}
+
+select, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+textarea {
+    height: 130px;
+    resize: vertical;
+    margin-bottom: 15px;
+}
+
+button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #667eea;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+    margin: 5px 3px;
+}
+
+button:hover {
+    background: #4c5dcc;
+}
+
+#translateBtn {
+    width: 100%;
+    margin: 10px 0;
+}
+
+#output {
+    background: #f2f2f2;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#status {
+    color: #444;
+    min-height: 20px;
+}
+
+@media(max-width: 480px) {
+    .language-box {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌐 Language Translator</h1>
+    <p>Translate your text into different languages</p>
+
+    <div class="language-box">
+
+        <select id="source">
+            <option value="en">English</option>
+            <option value="ta">Tamil</option>
+            <option value="hi">Hindi</option>
+            <option value="ml">Malayalam</option>
+            <option value="te">Telugu</option>
+            <option value="kn">Kannada</option>
+            <option value="fr">French</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+            <option value="ja">Japanese</option>
+            <option value="ar">Arabic</option>
+        </select>
+
+        <button onclick="swapLanguages()">⇄</button>
+
+        <select id="target">
+            <option value="ta">Tamil</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="ml">Malayalam</option>
+            <option value="te">Telugu</option>
+            <option value="kn">Kannada</option>
+            <option value="fr">French</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+            <option value="ja">Japanese</option>
+            <option value="ar">Arabic</option>
+        </select>
+
+    </div>
+
+    <textarea id="inputText"
+        placeholder="Enter text to translate..."></textarea>
+
+    <button id="translateBtn" onclick="translateText()">
+        Translate
+    </button>
+
+    <h3>Translated Text:</h3>
+
+    <textarea id="output"
+        placeholder="Translation will appear here..."
+        readonly></textarea>
+
+    <div class="actions">
+
+        <button onclick="copyText()">📋 Copy</button>
+
+        <button onclick="speakText()">🔊 Listen</button>
+
+    </div>
+
+    <p id="status"></p>
+
+</div>
+
+<script>
+
+async function translateText() {
+
+    const text = document.getElementById("inputText").value.trim();
+    const source = document.getElementById("source").value;
+    const target = document.getElementById("target").value;
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
+    const button = document.getElementById("translateBtn");
+
+    if (!text) {
+        status.innerText = "Please enter some text!";
+        return;
+    }
+
+    if (source === target) {
+        output.value = text;
+        status.innerText = "Both languages are the same.";
+        return;
+    }
+
+    // MyMemory API supports a maximum of 500 bytes per request.
+    if (new TextEncoder().encode(text).length > 500) {
+        status.innerText = "Please enter text within 500 bytes.";
+        return;
+    }
+
+    button.disabled = true;
+    button.innerText = "Translating...";
+    status.innerText = "Please wait...";
+
+    try {
+
+        const url =
+        "https://api.mymemory.translated.net/get?q=" +
+        encodeURIComponent(text) +
+        "&langpair=" + source + "|" + target;
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Translation service unavailable.");
+        }
+
+        const data = await response.json();
+
+        if (data.responseStatus !== 200) {
+            throw new Error(data.responseDetails || "Translation failed.");
+        }
+
+        output.value = data.responseData.translatedText;
+        status.innerText = "Translation completed successfully!";
+
+    } catch (error) {
+
+        status.innerText = "Error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+        button.innerText = "Translate";
+
+    }
+}
+
+function copyText() {
+
+    const output = document.getElementById("output");
+
+    if (!output.value) {
+        document.getElementById("status").innerText =
+            "Nothing to copy!";
+        return;
+    }
+
+    navigator.clipboard.writeText(output.value)
+        .then(() => {
+            document.getElementById("status").innerText =
+                "Text copied successfully!";
+        })
+        .catch(() => {
+            document.getElementById("status").innerText =
+                "Unable to copy text.";
+        });
+}
+
+function speakText() {
+
+    const text = document.getElementById("output").value;
+    const language = document.getElementById("target").value;
+
+    if (!text) {
+        document.getElementById("status").innerText =
+            "No translated text to read!";
+        return;
+    }
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = language;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+}
+
+function swapLanguages() {
+
+    const source = document.getElementById("source");
+    const target = document.getElementById("target");
+    const input = document.getElementById("inputText");
+    const output = document.getElementById("output");
+
+    const temp = source.value;
+    source.value = target.value;
+    target.value = temp;
+
+    input.value = output.value;
+    output.value = "";
+
+    document.getElementById("status").innerText = "";
+}
+
+</script>
+
+</body>
+</html>
